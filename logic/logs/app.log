@@ -1,0 +1,97 @@
+[2026-11-19 16:52:36] [INFO] [App]: Starting Chat application
+[2026-11-19 16:52:36] [INFO] [Main]: Initialising main window
+[2026-11-19 16:52:36] [INFO] [Main]: MainPanel displayed
+[2026-11-22 20:14:24] [INFO] [AppServer]: Starting Server application
+[2026-11-22 20:14:24] [INFO] [werkzeug]: [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:5000
+ * Running on http://10.61.49.97:5000
+[2026-11-22 20:14:24] [INFO] [werkzeug]: [33mPress CTRL+C to quit[0m
+[2026-11-22 20:16:02] [INFO] [AppServer]: Starting Server application
+[2026-11-22 20:16:02] [WARNING] [AppServer]: Exception thrown= list index out of range
+[2026-11-22 20:16:45] [INFO] [AppServer]: Starting Server application
+[2026-11-22 20:16:45] [WARNING] [AppServer]: Exception thrown= list index out of range
+[2026-11-22 20:17:35] [INFO] [AppServer]: Starting Server application
+[2026-11-22 20:17:35] [WARNING] [AppServer]: Exception thrown= list index out of range
+[2026-11-22 20:17:40] [INFO] [AppServer]: Starting Server application
+[2026-11-22 20:17:40] [INFO] [werkzeug]: [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on http://127.0.0.1:5000
+[2026-11-22 20:17:40] [INFO] [werkzeug]: [33mPress CTRL+C to quit[0m
+[2026-11-22 20:17:53] [INFO] [AppServer]: Starting Server application
+[2026-11-22 20:17:53] [INFO] [werkzeug]: [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on http://127.0.0.1:8000
+[2026-11-22 20:17:53] [INFO] [werkzeug]: [33mPress CTRL+C to quit[0m
+[2026-11-22 20:19:55] [INFO] [AppServer]: Starting Server application
+[2026-11-22 20:19:55] [INFO] [werkzeug]: [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on http://127.0.0.1:8000
+[2026-11-22 20:19:55] [INFO] [werkzeug]: [33mPress CTRL+C to quit[0m
+[2026-11-22 20:21:01] [INFO] [App]: Starting Chat application
+[2026-11-22 20:21:01] [INFO] [Main]: Initialising main window
+[2026-11-22 20:21:01] [INFO] [Main]: MainPanel displayed
+[2026-11-22 20:21:01] [INFO] [ApiClient]: Sending requet to
+[2026-11-22 20:21:39] [INFO] [AppServer]: Starting Server application
+[2026-11-22 20:21:44] [INFO] [AppServer]: Starting Server application
+[2026-11-22 20:21:46] [INFO] [AppServer]: Starting Server application
+[2026-11-22 20:21:46] [INFO] [werkzeug]: [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:5000
+ * Running on http://10.61.49.97:5000
+[2026-11-22 20:21:46] [INFO] [werkzeug]: [33mPress CTRL+C to quit[0m
+[2026-11-22 20:21:53] [INFO] [App]: Starting Chat application
+[2026-11-22 20:21:53] [INFO] [Main]: Initialising main window
+[2026-11-22 20:21:53] [INFO] [Main]: MainPanel displayed
+[2026-11-22 20:21:53] [INFO] [ApiClient]: Sending requet to
+[2026-11-22 20:21:56] [INFO] [werkzeug]: 127.0.0.1 - - [22/Nov/2026 20:21:56] "[35m[1mGET /api/operations HTTP/1.1[0m" 500 -
+[2026-11-22 20:22:43] [INFO] [AppServer]: Starting Server application
+[2026-11-22 20:22:43] [INFO] [werkzeug]: [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:5000
+ * Running on http://10.61.49.97:5000
+[2026-11-22 20:22:43] [INFO] [werkzeug]: [33mPress CTRL+C to quit[0m
+[2026-11-22 20:22:45] [INFO] [App]: Starting Chat application
+[2026-11-22 20:22:45] [INFO] [Main]: Initialising main window
+[2026-11-22 20:22:45] [INFO] [Main]: MainPanel displayed
+[2026-11-22 20:22:45] [INFO] [ApiClient]: Sending requet to
+[2026-11-22 20:22:46] [INFO] [werkzeug]: 127.0.0.1 - - [22/Nov/2026 20:22:46] "[35m[1mGET /api/operations HTTP/1.1[0m" 500 -
+[2026-11-22 20:23:20] [INFO] [AppServer]: Starting Server application
+[2026-11-22 20:23:20] [INFO] [werkzeug]: [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:5000
+ * Running on http://10.61.49.97:5000
+[2026-11-22 20:23:20] [INFO] [werkzeug]: [33mPress CTRL+C to quit[0m
+[2026-11-22 20:23:21] [INFO] [ApiClient]: Sending requet to
+[2026-11-22 20:23:21] [INFO] [werkzeug]: 127.0.0.1 - - [22/Nov/2026 20:23:21] "GET /api/operations HTTP/1.1" 200 -
+[2026-11-22 20:23:21] [INFO] [ApiClient]: Response from server: {'operations': [{'description': 'Returns character_count, word_count, and line_count', 'extension': '.txt', 'name': 'text_report'}, {'description': 'Return data_row_count (excluding the header) and a summary for each column.', 'extension': '.csv', 'name': 'csv_summary'}]}
+[2026-11-22 20:23:21] [INFO] [MainPanel]: Loaded 2 operation(s)
+[2026-11-22 20:23:24] [INFO] [MainPanel]: Selected operation: text_report
+[2026-11-22 20:23:25] [INFO] [MainPanel]: Selected operation: csv_summary
+[2026-11-22 20:23:25] [INFO] [MainPanel]: Selected operation: text_report
+[2026-11-22 20:23:26] [INFO] [MainPanel]: Selected operation: csv_summary
+[2026-11-22 20:23:26] [INFO] [MainPanel]: Selected operation: text_report
+[2026-11-22 20:23:26] [INFO] [MainPanel]: Selected operation: text_report
+[2026-11-22 20:23:27] [INFO] [MainPanel]: Selected operation: csv_summary
+[2026-11-22 20:23:28] [INFO] [WindowHandler]: Switching panel to NewJobPanel
+[2026-11-22 20:23:28] [INFO] [WindowHandler]: Panel NewJobPanel loaded
+[2026-11-22 20:23:40] [INFO] [WindowHandler]: Switching panel to MainPanel
+[2026-11-22 20:23:40] [INFO] [WindowHandler]: Panel MainPanel loaded
+[2026-11-22 20:23:40] [INFO] [ApiClient]: Sending requet to
+[2026-11-22 20:23:40] [INFO] [werkzeug]: 127.0.0.1 - - [22/Nov/2026 20:23:40] "GET /api/operations HTTP/1.1" 200 -
+[2026-11-22 20:23:40] [INFO] [ApiClient]: Response from server: {'operations': [{'description': 'Returns character_count, word_count, and line_count', 'extension': '.txt', 'name': 'text_report'}, {'description': 'Return data_row_count (excluding the header) and a summary for each column.', 'extension': '.csv', 'name': 'csv_summary'}]}
+[2026-11-22 20:23:40] [INFO] [MainPanel]: Loaded 2 operation(s)
+[2026-11-22 20:26:02] [INFO] [AppServer]: Starting Server application
+[2026-11-22 20:26:02] [INFO] [werkzeug]: [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:5000
+ * Running on http://10.61.49.97:5000
+[2026-11-22 20:26:02] [INFO] [werkzeug]: [33mPress CTRL+C to quit[0m
+[2026-11-22 20:26:04] [INFO] [App]: Starting Chat application
+[2026-11-22 20:26:04] [INFO] [Main]: Initialising main window
+[2026-11-22 20:26:04] [INFO] [Main]: MainPanel displayed
+[2026-11-22 20:26:04] [INFO] [ApiClient]: Sending requet to
+[2026-11-22 20:26:04] [INFO] [werkzeug]: 127.0.0.1 - - [22/Nov/2026 20:26:04] "GET /api/operations HTTP/1.1" 200 -
+[2026-11-22 20:26:04] [INFO] [ApiClient]: Response from server: {'operations': [{'description': 'Returns character_count, word_count, and line_count', 'extension': '.txt', 'name': 'text_report'}, {'description': 'Return data_row_count (excluding the header) and a summary for each column.', 'extension': '.csv', 'name': 'csv_summary'}]}
+[2026-11-22 20:26:04] [INFO] [MainPanel]: Loaded 2 operation(s)
+[2026-11-22 20:26:12] [INFO] [App]: Starting Chat application
+[2026-11-22 20:26:12] [INFO] [Main]: Initialising main window
+[2026-11-22 20:26:12] [INFO] [Main]: MainPanel displayed
+[2026-11-22 20:26:12] [INFO] [ApiClient]: Sending requet to

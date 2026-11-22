@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>File Processing Service — Live Monitor</title>
+  <style>
+    /* ── Reset & base ─────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg-dark:    #0f172a;
+      --bg-card:    #1e293b;
+      --bg-input:   #0f172a;
+      --border:     #334155;
+
+      --text-pri:   #f1f5f9;
+      --text-sec:   #94a3b8;
+      --text-muted: #475569;
+
+      --accent:     #3b82f6;
+      --success:    #22c55e;
+      --warning:    #f59e0b;
+      --danger:     #ef4444;
+      --info:       #38bdf8;
+
+      --status-waiting:    #f59e0b;
+      --status-ready:      #38bdf8;
+      --status-processing: #3b82f6;
+      --status-completed:  #22c55e;
+      --status-failed:     #ef4444;
+
+      --font-mono: "Courier New", Courier, monospace;
+      --radius: 6px;
+      --pad: 1rem;
+      --pad-sm: 0.5rem;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg-dark);
+      color: var(--text-pri);
+      font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    /* ── Layout ───────────────────────────────────────────────────── */
+    body {
+      display: grid;
+      grid-template-rows: auto 1fr;
+      grid-template-columns: 1fr;
+      min-height: 100vh;
+    }
+
+    header {
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border);
+      padding: var(--pad) calc(var(--pad) * 2);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: var(--pad-sm);
+    }
+
+    header h1 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--text-pri);
+    }
+
+    header h1 span {
+      color: var(--accent);
+    }
+
+    #connection-status {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.8rem;
+      color: var(--text-sec);
+    }
+
+    #connection-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--text-muted);
+      transition: background 0.3s;
+    }
+
+    #connection-dot.connected    { background: var(--success); }
+    #connection-dot.disconnected { background: var(--danger);  }
+    #connection-dot.connecting   { background: var(--warning); animation: pulse 1s infinite; }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0.3; }
+    }
+
+    main {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      grid-template-rows: 1fr;
+      gap: 0;
+      overflow: hidden;
+    }
+
+    /* ── Sidebar: counters + job lists ───────────────────────────── */
+    aside {
+      background: var(--bg-card);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .sidebar-section {
+      padding: var(--pad);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .sidebar-section h2 {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-bottom: var(--pad-sm);
+    }
+
+    /* Counters */
+    #counters {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: var(--pad-sm);
+    }
+
+    .counter-card {
+      background: var(--bg-dark);
+      border-radius: var(--radius);
+      padding: var(--pad-sm);
+      text-align: center;
+    }
+
+    .counter-card .count {
+      font-size: 1.75rem;
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    .counter-card .label {
+      font-size: 0.7rem;
+      color: var(--text-sec);
+      margin-top: 2px;
+    }
+
+    .counter-card.active    .count { color: var(--status-processing); }
+    .counter-card.completed .count { color: var(--success); }
+    .counter-card.failed    .count { color: var(--danger);  }
+
+    /* Job list */
+    #job-list-container {
+      flex: 1;
+      overflow-y: auto;
+      padding: var(--pad-sm) 0;
+    }
+
+    #job-list-container h2 {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      padding: 0 var(--pad) var(--pad-sm);
+    }
+
+    .job-item {
+      padding: var(--pad-sm) var(--pad);
+      border-left: 3px solid transparent;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .job-item:hover { background: rgba(255,255,255,0.03); }
+    .job-item.selected { background: rgba(59,130,246,0.08); border-left-color: var(--accent); }
+
+    .job-item .job-id {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--info);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .job-item .job-meta {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-top: 2px;
+    }
+
+    .job-item .job-op {
+      font-size: 0.75rem;
+      color: var(--text-sec);
+    }
+
+    .status-pill {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: 0.65rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .pill-WAITING_FOR_UPLOAD { color: var(--status-waiting);    border: 1px solid var(--status-waiting); }
+    .pill-READY              { color: var(--status-ready);      border: 1px solid var(--status-ready);   }
+    .pill-PROCESSING         { color: var(--status-processing); border: 1px solid var(--status-processing); }
+    .pill-COMPLETED          { color: var(--status-completed);  border: 1px solid var(--status-completed); }
+    .pill-FAILED             { color: var(--status-failed);     border: 1px solid var(--status-failed);  }
+
+    /* ── Main area: event log ─────────────────────────────────────── */
+    section#log-area {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .log-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: var(--pad-sm) var(--pad);
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-card);
+      flex-wrap: wrap;
+      gap: var(--pad-sm);
+    }
+
+    .log-toolbar h2 { font-size: 0.9rem; color: var(--text-pri); }
+
+    .btn {
+      background: var(--bg-dark);
+      border: 1px solid var(--border);
+      color: var(--text-sec);
+      border-radius: var(--radius);
+      padding: 4px 10px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .btn:hover { background: var(--border); color: var(--text-pri); }
+
+    #event-log {
+      flex: 1;
+      overflow-y: auto;
+      padding: var(--pad-sm) 0;
+      display: flex;
+      flex-direction: column-reverse;  /* newest at top */
+    }
+
+    .event-row {
+      display: grid;
+      grid-template-columns: 160px 1fr;
+      gap: var(--pad-sm);
+      padding: 5px var(--pad);
+      border-bottom: 1px solid rgba(51,65,85,0.4);
+      animation: fadeIn 0.3s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-4px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .event-row:hover { background: rgba(255,255,255,0.02); }
+
+    .event-ts {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .event-body { display: flex; flex-direction: column; gap: 2px; }
+
+    .event-type {
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .event-detail {
+      font-size: 0.75rem;
+      color: var(--text-sec);
+      word-break: break-all;
+    }
+
+    .event-row.type-JOB_CREATED       .event-type { color: var(--accent);  }
+    .event-row.type-UPLOAD_ACCEPTED   .event-type { color: var(--info);    }
+    .event-row.type-UPLOAD_REJECTED   .event-type { color: var(--danger);  }
+    .event-row.type-PROCESSING_STARTED .event-type { color: var(--warning); }
+    .event-row.type-JOB_COMPLETED     .event-type { color: var(--success); }
+    .event-row.type-JOB_FAILED        .event-type { color: var(--danger);  }
+    .event-row.type-ERROR             .event-type { color: var(--danger);  }
+    .event-row.type-INFO              .event-type { color: var(--text-sec); }
+
+    /* ── Reconnect overlay ────────────────────────────────────────── */
+    #reconnect-banner {
+      display: none;
+      position: fixed;
+      bottom: var(--pad);
+      right: var(--pad);
+      background: var(--bg-card);
+      border: 1px solid var(--danger);
+      border-radius: var(--radius);
+      padding: var(--pad-sm) var(--pad);
+      color: var(--danger);
+      font-size: 0.8rem;
+      z-index: 100;
+      gap: var(--pad-sm);
+      align-items: center;
+    }
+
+    #reconnect-banner.visible { display: flex; }
+
+    /* ── Scrollbars ───────────────────────────────────────────────── */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+    /* ── Responsive ───────────────────────────────────────────────── */
+    @media (max-width: 700px) {
+      main { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+      aside { border-right: none; border-bottom: 1px solid var(--border); max-height: 220px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── Header ──────────────────────────────────────────────────────── -->
+<header>
+  <h1>File Processing <span>Monitor</span></h1>
+  <div id="connection-status">
+    <div id="connection-dot" class="connecting"></div>
+    <span id="connection-label">Connecting…</span>
+  </div>
+</header>
+
+<!-- ── Main layout ─────────────────────────────────────────────────── -->
+<main>
+
+  <!-- Sidebar -->
+  <aside>
+    <div class="sidebar-section">
+      <h2>Job Counts</h2>
+      <div id="counters">
+        <div class="counter-card active">
+          <div class="count" id="count-active">0</div>
+          <div class="label">Active</div>
+        </div>
+        <div class="counter-card completed">
+          <div class="count" id="count-completed">0</div>
+          <div class="label">Completed</div>
+        </div>
+        <div class="counter-card failed">
+          <div class="count" id="count-failed">0</div>
+          <div class="label">Failed</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="job-list-container">
+      <h2>Jobs</h2>
+      <div id="job-list">
+        <!-- Populated by JS -->
+        <p style="padding: 0 1rem; color: var(--text-muted); font-size:0.8rem;">
+          No jobs yet.
+        </p>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Event log -->
+  <section id="log-area">
+    <div class="log-toolbar">
+      <h2>Live Event Log</h2>
+      <button class="btn" id="clear-btn" title="Clear the event log">Clear log</button>
+    </div>
+    <div id="event-log">
+      <!-- Events prepended by JS (column-reverse shows newest first) -->
+    </div>
+  </section>
+
+</main>
+
+<!-- ── Reconnect banner ─────────────────────────────────────────────── -->
+<div id="reconnect-banner">
+  <span>⚠ Disconnected from server.</span>
+  <button class="btn" id="reconnect-btn">Reconnect</button>
+</div>
+
+<!-- ── Script ───────────────────────────────────────────────────────── -->
+<script>
+  // ──────────────────────────────────────────────────────────────────
+  // Configuration
+  // ──────────────────────────────────────────────────────────────────
+  const WS_HOST = window.location.hostname || "127.0.0.1";
+  const WS_PORT = 5003;
+  const WS_URL  = `ws://${WS_HOST}:${WS_PORT}`;
+
+  const RECONNECT_DELAY_MS = 4000;  // wait before auto-reconnect
+
+  // ──────────────────────────────────────────────────────────────────
+  // State
+  // ──────────────────────────────────────────────────────────────────
+
+  // jobs: Map<job_id, {id, operation, filename, status}>
+  const jobs = new Map();
+
+  let selectedJobId = null;
+  let ws            = null;
+  let reconnectTimer = null;
+
+  // ──────────────────────────────────────────────────────────────────
+  // DOM refs
+  // ──────────────────────────────────────────────────────────────────
+  const dot           = document.getElementById("connection-dot");
+  const connLabel     = document.getElementById("connection-label");
+  const countActive   = document.getElementById("count-active");
+  const countCompleted= document.getElementById("count-completed");
+  const countFailed   = document.getElementById("count-failed");
+  const jobListEl     = document.getElementById("job-list");
+  const eventLogEl    = document.getElementById("event-log");
+  const clearBtn      = document.getElementById("clear-btn");
+  const banner        = document.getElementById("reconnect-banner");
+  const reconnectBtn  = document.getElementById("reconnect-btn");
+
+  // ──────────────────────────────────────────────────────────────────
+  // WebSocket management
+  // ──────────────────────────────────────────────────────────────────
+
+  function connect() {
+    setConnState("connecting");
+    ws = new WebSocket(WS_URL);
+
+    ws.addEventListener("open", () => {
+      setConnState("connected");
+      banner.classList.remove("visible");
+      clearReconnectTimer();
+      appendEvent({ type: "INFO", detail: `Connected to ${WS_URL}` });
+    });
+
+    ws.addEventListener("message", (evt) => {
+      let msg;
+      try {
+        msg = JSON.parse(evt.data);
+      } catch {
+        appendEvent({ type: "ERROR", detail: `Malformed message: ${evt.data}` });
+        return;
+      }
+      handleMessage(msg);
+    });
+
+    ws.addEventListener("close", () => {
+      setConnState("disconnected");
+      banner.classList.add("visible");
+      appendEvent({ type: "ERROR", detail: "WebSocket connection closed." });
+      scheduleReconnect();
+    });
+
+    ws.addEventListener("error", () => {
+      appendEvent({ type: "ERROR", detail: "WebSocket error." });
+    });
+  }
+
+  function scheduleReconnect() {
+    clearReconnectTimer();
+    reconnectTimer = setTimeout(connect, RECONNECT_DELAY_MS);
+  }
+
+  function clearReconnectTimer() {
+    if (reconnectTimer !== null) {
+      clearTimeout(reconnectTimer);
+      reconnectTimer = null;
+    }
+  }
+
+  function setConnState(state) {
+    dot.className = state;
+    const labels = {
+      connecting:    "Connecting…",
+      connected:     "Connected",
+      disconnected:  "Disconnected",
+    };
+    connLabel.textContent = labels[state] ?? state;
+  }
+
+  // ──────────────────────────────────────────────────────────────────
+  // Message handling
+  // ──────────────────────────────────────────────────────────────────
+
+  /**
+   * Expected server message shape (your api_server.py broadcasts these):
+   * {
+   *   "type"     : "JOB_CREATED" | "UPLOAD_ACCEPTED" | "UPLOAD_REJECTED"
+   *              | "PROCESSING_STARTED" | "JOB_COMPLETED" | "JOB_FAILED" | "INFO",
+   *   "job_id"   : "<uuid>",          // present for job-related events
+   *   "operation": "text_report",     // present on JOB_CREATED
+   *   "filename" : "notes.txt",       // present on JOB_CREATED
+   *   "status"   : "COMPLETED",       // new status after the event
+   *   "detail"   : "human string",    // optional extra info / error message
+   *   "ts"       : "ISO-8601"         // server timestamp (optional)
+   * }
+   */
+  function handleMessage(msg) {
+    const { type, job_id, operation, filename, status, detail, ts } = msg;
+
+    // Update job registry
+    if (job_id) {
+      if (!jobs.has(job_id)) {
+        jobs.set(job_id, { id: job_id, operation: operation ?? "?", filename: filename ?? "?", status: status ?? "UNKNOWN" });
+      } else {
+        const job = jobs.get(job_id);
+        if (operation) job.operation = operation;
+        if (filename)  job.filename  = filename;
+        if (status)    job.status    = status;
+      }
+    }
+
+    // Append to event log
+    appendEvent({ type, job_id, detail: detail ?? status ?? "", ts });
+
+    // Refresh UI
+    updateCounters();
+    renderJobList();
+  }
+
+  // ──────────────────────────────────────────────────────────────────
+  // Counters
+  // ──────────────────────────────────────────────────────────────────
+
+  const ACTIVE_STATUSES = new Set(["WAITING_FOR_UPLOAD", "READY", "PROCESSING"]);
+
+  function updateCounters() {
+    let active = 0, completed = 0, failed = 0;
+    for (const job of jobs.values()) {
+      if (ACTIVE_STATUSES.has(job.status))   active++;
+      else if (job.status === "COMPLETED")   completed++;
+      else if (job.status === "FAILED")      failed++;
+    }
+    countActive.textContent    = active;
+    countCompleted.textContent = completed;
+    countFailed.textContent    = failed;
+  }
+
+  // ──────────────────────────────────────────────────────────────────
+  // Job list
+  // ──────────────────────────────────────────────────────────────────
+
+  function renderJobList() {
+    jobListEl.innerHTML = "";
+
+    if (jobs.size === 0) {
+      jobListEl.innerHTML =
+        '<p style="padding:0 1rem;color:var(--text-muted);font-size:0.8rem;">No jobs yet.</p>';
+      return;
+    }
+
+    // Show newest first
+    const sorted = [...jobs.values()].reverse();
+    for (const job of sorted) {
+      const el = document.createElement("div");
+      el.className = "job-item" + (job.id === selectedJobId ? " selected" : "");
+      el.innerHTML = `
+        <div class="job-id" title="${job.id}">${job.id}</div>
+        <div class="job-meta">
+          <span class="job-op">${job.operation}</span>
+          <span class="status-pill pill-${job.status}">${job.status}</span>
+        </div>
+      `;
+      el.addEventListener("click", () => {
+        selectedJobId = job.id;
+        renderJobList();         // re-render to update selected highlight
+        filterLogByJob(job.id);
+      });
+      jobListEl.appendChild(el);
+    }
+  }
+
+  // ──────────────────────────────────────────────────────────────────
+  // Event log
+  // ──────────────────────────────────────────────────────────────────
+
+  function appendEvent({ type = "INFO", job_id = null, detail = "", ts = null }) {
+    const row = document.createElement("div");
+    const typeClass = `type-${type}`;
+    row.className = `event-row ${typeClass}`;
+    if (job_id) row.dataset.jobId = job_id;
+
+    const timeStr = ts ? new Date(ts).toLocaleTimeString() : new Date().toLocaleTimeString();
+    const jobStr  = job_id ? `<span style="color:var(--info);font-family:var(--font-mono);font-size:0.7rem;">${shortId(job_id)}</span>` : "";
+
+    row.innerHTML = `
+      <div class="event-ts">${timeStr}</div>
+      <div class="event-body">
+        <div class="event-type">${escHtml(type)} ${jobStr}</div>
+        <div class="event-detail">${escHtml(String(detail))}</div>
+      </div>
+    `;
+
+    // Insert at the top (column-reverse means visual top = DOM bottom of flex)
+    eventLogEl.appendChild(row);
+  }
+
+  function filterLogByJob(job_id) {
+    // Clicking a job in the sidebar highlights its log rows
+    for (const row of eventLogEl.querySelectorAll(".event-row")) {
+      row.style.opacity = (row.dataset.jobId === job_id || !row.dataset.jobId) ? "1" : "0.25";
+    }
+  }
+
+  // ──────────────────────────────────────────────────────────────────
+  // Helpers
+  // ──────────────────────────────────────────────────────────────────
+
+  function shortId(id) {
+    return id.length > 12 ? id.slice(0, 8) + "…" : id;
+  }
+
+  function escHtml(str) {
+    return str
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  // ──────────────────────────────────────────────────────────────────
+  // Event listeners
+  // ──────────────────────────────────────────────────────────────────
+
+  clearBtn.addEventListener("click", () => {
+    eventLogEl.innerHTML = "";
+  });
+
+  reconnectBtn.addEventListener("click", () => {
+    clearReconnectTimer();
+    if (ws) { try { ws.close(); } catch (_) {} }
+    connect();
+  });
+
+  // Click on empty area of sidebar to clear job filter
+  document.getElementById("job-list-container").addEventListener("click", (e) => {
+    if (e.target.closest(".job-item")) return;
+    selectedJobId = null;
+    renderJobList();
+    for (const row of eventLogEl.querySelectorAll(".event-row")) {
+      row.style.opacity = "1";
+    }
+  });
+
+  // ──────────────────────────────────────────────────────────────────
+  // Boot
+  // ──────────────────────────────────────────────────────────────────
+  connect();
+</script>
+</body>
+</html>
