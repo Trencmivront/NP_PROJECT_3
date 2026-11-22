@@ -23,16 +23,35 @@ class ApiClient():
         
         Returns:
             list[dict] operations"""
-        logger.info("Sending requet to")
-        response = requests.get(self.base_url + "/api/operations")
+
+        api = self.base_url + "/api/operations"
+        logger.info("Sending request to %s", api)
+
+        response = requests.get(api)
         if (response.ok):
             body : dict = response.json()
             logger.info(f"Response from server: {body}")
             return body.get("operations", [])
         
         logger.error("Error while fetching data from the server.")
+        return []
 
     # TODO: implement Client logic
+
+    def create_job(self, operation, basename) -> dict:
+        api = self.base_url + "/api/jobs"
+        logger.info("Sending request to %s", api)
+
+        data = {"operation": operation, "filename": basename}
+
+        response = requests.post(api, json=json.dumps(data))
+        if(response.ok):
+            body : dict = response.json()
+            logger.info(f"Response from server: {body}")
+            return body
+        
+        logger.error("Error while fetching data from the server.")
+        return []
 
     def run_job(self, job_id) -> dict:
         pass

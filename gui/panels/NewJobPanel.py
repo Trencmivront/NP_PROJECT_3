@@ -19,7 +19,7 @@ import threading
 import tkinter as tk
 from tkinter import filedialog
 
-import logic.ApiClient as ApiClient          # TODO: implement logic/ApiClient.py
+from logic.ApiClient import ApiClient
 from gui import theme as T
 from gui import widgets as W
 from gui.components.BackButton import BackButton
@@ -228,9 +228,8 @@ class NewJobPanel(tk.Frame):
 
         def worker():
             try:
-                # TODO: ApiClient.create_job(operation, filename) must return
-                # {"job_id": str, "status": "WAITING_FOR_UPLOAD"}
-                result = ApiClient.create_job(operation, basename)
+                client = ApiClient()
+                result = client.create_job(operation, basename)
                 self.after(0, lambda: self._on_job_created(result))
             except Exception as exc:
                 logger.error(f"Job creation failed: {exc}", exc_info=True)

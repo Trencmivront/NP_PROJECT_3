@@ -1,5 +1,5 @@
 from logic.logger import get_logger
-from logic.Server import start
+from logic.server import start
 import sys
 
 # Main server starter module.

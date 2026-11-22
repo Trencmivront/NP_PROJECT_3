@@ -29,7 +29,7 @@ import tkinter as tk
 from tkinter import filedialog
 
 import logic.ApiClient as ApiClient               # TODO: implement
-import logic.TransferClient as ApiClient     # TODO: implement
+import logic.TCPFileTransfer as ApiClient     # TODO: implement
 from gui import theme as T
 from gui import widgets as W
 from gui.components.BackButton import BackButton
