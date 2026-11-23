@@ -7,7 +7,6 @@ from pathlib import Path
 
 # relative to root folder
 _JOBS_FOLDER = "data/jobs"
-_REPORTS_FOLDER = "data/reports"
 
 server = Flask("server")
 logger = get_logger("server")
@@ -51,25 +50,28 @@ def create_job():
         
         job_id = str(uuid.uuid4())
 
-        folder = Path(_JOBS_FOLDER)
+        job_folder = Path(_JOBS_FOLDER) / job_id
 
-        # check if same file with uuid already exists
-        check_file = folder / filename
         # generate a new uuid for each collision.
         # I know it is really hard for UUID to be same but there still
         # are some possibility.
-        while(check_file.is_file()):
+        while job_folder.exists():
             job_id = str(uuid.uuid4())
+            job_folder = Path(_JOBS_FOLDER) / job_id
+
+        # create the folder
+        job_folder.mkdir(parents=True, exist_ok=True)
 
         # initially there is no error
         data = { "job_id": job_id, "operation": operation, "filename": filename, "status": JobStatusEnums.WAITING_FOR_UPLOAD.name, "error": ""}
 
         # write the job as json file
-        with open(job_id + ".json", "w", encoding="utf-8") as file:
+        job_file = job_folder / "job_data.json"
+        with open(job_file, "w", encoding="utf-8") as file:
             logger.info("File write: %s", data)
             json.dump(data, file, indent=2)
 
-        logger.info("Created %s job with id: %d", operation, job_id)
+        logger.info("Created %s job with id: %s", operation, job_id)
 
         return jsonify({ "job_id": job_id, "status": JobStatusEnums.WAITING_FOR_UPLOAD.name})
     # otherwise, return error to the user
@@ -89,14 +91,16 @@ def run_job(job_id):
 @server.route("/api/jobs/<job_id>", methods=["GET"])
 def get_job_info_by_id(job_id):
     assert job_id == request.view_args['job_id']
-    filename = job_id + ".json"
 
-    with open(filename, "r", encoding="utf-8") as file:
+    job_file = Path(_JOBS_FOLDER) / job_id / "job_data.json"
+
+    if not job_file.exists():
+        return jsonify({"error": {"code": "NOT_FOUND", "message": f"Job {job_id} not found"}}), 404
+
+    with open(job_file, "r", encoding="utf-8") as file:
         logger.info("Getting job info: %s", job_id)
         data = json.load(file)
         return jsonify(data)
-    
-    return ""
 
 @server.route("/api/jobs/<job_id>/result", methods=["GET"])
 def get_job_status_by_id(job_id):

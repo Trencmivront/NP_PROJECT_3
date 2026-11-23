@@ -5,9 +5,9 @@ Covers all stages of one job:
 
 Logic calls (implement in logic/)
 ----------------------------------
-    logic.ApiClient.upload_file(job_id, local_filepath, filename) -> dict
+    logic.TransferClient.upload_file(job_id, local_filepath, filename) -> dict
         Returns {"ok": True, "status": "READY"} on success.
-        Raises on failure.
+        Raises on failure. -> DONE
 
     logic.ApiClient.run_job(job_id) -> dict
         Returns {"job_id": str, "status": "PROCESSING"}.
@@ -18,7 +18,7 @@ Logic calls (implement in logic/)
     logic.ApiClient.get_job_result(job_id) -> dict
         Returns {"job_id", "status", "result": dict, "report_filename": str}.
 
-    logic.ApiClient.download_report(job_id, report_filename, save_path) -> dict
+    logic.TransferClient.download_report(job_id, report_filename, save_path) -> dict
         Returns {"ok": True, "saved_to": str}.
         Raises on failure.
 """
@@ -29,7 +29,7 @@ import tkinter as tk
 from tkinter import filedialog
 
 import logic.ApiClient as ApiClient               # TODO: implement
-import logic.TCPFileTransfer as ApiClient     # TODO: implement
+import logic.FileTransferClient as TransferClient     # TODO: implement
 from gui import theme as T
 from gui import widgets as W
 from gui.components.BackButton import BackButton
@@ -64,7 +64,8 @@ class JobPanel(tk.Frame):
         self._polling       = False
 
         # initialize the client globally
-        self.client = ApiClient()
+        self.api_client = ApiClient()
+        self.transfer_client = TransferClient()
 
         self._build_ui()
         self._refresh_ui_for_status()
@@ -288,7 +289,7 @@ class JobPanel(tk.Frame):
             try:
                 # TODO: self.client.upload_file(job_id, local_filepath, filename)
                 # Must return {"ok": True, "status": "READY"} or raise.
-                result = self.client.upload_file(
+                result = self.transfer_client.upload_file(
                     self._job_id, self._local_path, self._filename
                 )
                 self.after(0, lambda: self._on_upload_done(result))

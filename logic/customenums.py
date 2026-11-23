@@ -13,5 +13,6 @@ class ErrorEnums(enum.StrEnum):
     INVALID_CSV = "Invalid csv file format."
     JOB_NOT_READY = "The job must be ready before proccessing."
     INVALID_REQUEST = "Unknown request from the client."
+    FILE_SIZE_LIMIT_EXCEEDED = "File size limit is exceeded. (10mb)"
 
 

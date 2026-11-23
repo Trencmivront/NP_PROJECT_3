@@ -61,9 +61,3 @@ class ApiClient():
 
     def get_job_result(self, job_id) -> dict:
         pass
-
-    def upload_file(self, job_id, local_filepath, filename) -> dict:
-        pass
-
-    def download_report(self, job_id, report_filename, save_path) -> dict:
-        pass
