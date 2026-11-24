@@ -34,7 +34,6 @@ class FileTransferServer():
             # each will use their own folder
             threading.Thread(target=self.file_upload_worker, args={client}, daemon=True).start
 
-
     def close(self):
         """Closes the file transfer server."""
         with self._lock:

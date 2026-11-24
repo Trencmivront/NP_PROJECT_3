@@ -40,7 +40,7 @@ def create_job():
     database and writing to same file has so many problems."""
 
     # get required values from request
-    data = request.get_json()
+    data = json.dumps(request.get_json())
     operation:str = data.get("operation")
     filename:str = data.get("filename")
 
@@ -87,6 +87,13 @@ def create_job():
 @server.route("/api/jobs/<job_id>/run", methods=["POST"])
 def run_job(job_id):
     assert job_id == request.view_args['job_id']
+
+    job_file = Path(_JOBS_FOLDER) / job_id / "job_data.json"
+
+    if not job_file.exists():
+        return jsonify({"error": {"code": "NOT_FOUND", "message": f"Job {job_id} not found"}}), 404
+
+
 
 @server.route("/api/jobs/<job_id>", methods=["GET"])
 def get_job_info_by_id(job_id):

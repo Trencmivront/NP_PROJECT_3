@@ -31,10 +31,10 @@ class ApiClient():
         if (response.ok):
             body : dict = response.json()
             logger.info(f"Response from server: {body}")
-            return body.get("operations", [])
+            return body.get("operations")
         
         logger.error("Error while fetching data from the server.")
-        return []
+        return {}
 
     # TODO: implement Client logic
 
@@ -51,7 +51,7 @@ class ApiClient():
             return body
         
         logger.error("Error while fetching data from the server.")
-        return []
+        return {}
 
     def run_job(self, job_id) -> dict:
         pass

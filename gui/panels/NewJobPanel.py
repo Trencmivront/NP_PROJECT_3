@@ -238,8 +238,10 @@ class NewJobPanel(tk.Frame):
         threading.Thread(target=worker, daemon=True).start()
 
     def _on_job_created(self, result: dict):
-        job_id = result.get("job_id", "")
-        status = result.get("status", "")
+        
+        job_id = result.get("job_id")
+        status = result.get("status")
+
         logger.info(f"Job created: {job_id} status={status}")
         self._set_status(f"✓  Job created: {job_id}", T.SUCCESS)
 

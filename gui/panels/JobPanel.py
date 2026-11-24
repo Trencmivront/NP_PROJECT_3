@@ -28,8 +28,8 @@ import threading
 import tkinter as tk
 from tkinter import filedialog
 
-import logic.ApiClient as ApiClient               # TODO: implement
-import logic.FileTransferClient as TransferClient     # TODO: implement
+from logic.ApiClient import ApiClient
+from logic.FileTransferClient import TransferClient
 from gui import theme as T
 from gui import widgets as W
 from gui.components.BackButton import BackButton
