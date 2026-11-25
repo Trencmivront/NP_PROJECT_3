@@ -4,12 +4,19 @@ from logic.customenums import *
 from logic.logger import get_logger
 import uuid
 from pathlib import Path
-
-# relative to root folder
+from logic.FileTransferServer import FileTransferServer
+import socket
+from threading import RLock, Thread
 _JOBS_FOLDER = "data/jobs"
+_RPC_WORKER_HOST = "127.0.0.1"
+_RPC_WORKER_PORT = 5002
+
 
 server = Flask("server")
 logger = get_logger("server")
+# Controller for request id to prevent deadlock.
+request_lock = RLock()
+request_id = 0
 
 def start(host="0.0.0.0", port=5000):
     """Starts the server.
@@ -17,6 +24,10 @@ def start(host="0.0.0.0", port=5000):
     Args:
         host: hostname of the server.
         port: port of the server."""
+
+    # start the file transfer server
+    Thread(target=FileTransferServer().start, daemon=True).start()
+    
     global server
     server.run(host=host, port=port)
 
@@ -26,9 +37,9 @@ def get_operations():
     """Returns existing job options."""
 
     with open("data/db.json", "r") as file:  
-        return jsonify(json.load(file))
+        return jsonify(json.load(file)), 200
 
-    return jsonify("")
+    return jsonify(""), 500
 
 
 @server.route("/api/jobs", methods=["POST"])
@@ -40,7 +51,7 @@ def create_job():
     database and writing to same file has so many problems."""
 
     # get required values from request
-    data = json.dumps(request.get_json())
+    data = json.loads(request.get_json())
     operation:str = data.get("operation")
     filename:str = data.get("filename")
 
@@ -63,21 +74,21 @@ def create_job():
         job_folder.mkdir(parents=True, exist_ok=True)
 
         # initially there is no error
-        data = { "job_id": job_id, "operation": operation, "filename": filename, "status": JobStatusEnums.WAITING_FOR_UPLOAD.name, "error": ""}
+        data = { "job_id": job_id, "operation": operation, "filename": filename, "status": JobStatusEnums.WAITING_FOR_UPLOAD.value, "error": ""}
 
         # write the job as json file
         job_file = job_folder / "job_data.json"
         with open(job_file, "w", encoding="utf-8") as file:
-            logger.info("File write: %s", data)
+            logger.info("File write: %s", file)
             json.dump(data, file, indent=2)
 
         logger.info("Created %s job with id: %s", operation, job_id)
 
-        return jsonify({ "job_id": job_id, "status": JobStatusEnums.WAITING_FOR_UPLOAD.name})
+        return jsonify({ "job_id": job_id, "status": JobStatusEnums.WAITING_FOR_UPLOAD.value}), 201
     # otherwise, return error to the user
     else:
-        return jsonify({"error": {"code" : ErrorEnums.INVALID_REQUEST.name,
-                        "message": ErrorEnums.INVALID_REQUEST.value}})
+        return jsonify({"error": {"code" : ErrorEnums.INVALID_REQUEST.value,
+                        "message": ErrorEnums.INVALID_REQUEST.value}}), 400
 
 # taking path variable from url
 # solution is from https://stackoverflow.com/questions/21921903/get-variables-parsed-from-flask-url
@@ -93,7 +104,36 @@ def run_job(job_id):
     if not job_file.exists():
         return jsonify({"error": {"code": "NOT_FOUND", "message": f"Job {job_id} not found"}}), 404
 
+    job_data:dict = json.load(job_file)
+    file_path = Path(_JOBS_FOLDER) / job_id / job_data.get("filename")
 
+    if not file_path.exists():
+        return jsonify({"error": {"code": "NOT_FOUND", "message": f"File for job {job_id} not found"}}), 404
+
+    # send request to the RPCWorker from server
+    try:
+        sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        sock.connect((_RPC_WORKER_HOST, _RPC_WORKER_PORT))
+
+        # job_id is already unique, why would we need a new request_id?
+        with request_lock:
+            request_id += 1
+        
+        payload = {"request_id": request_id,
+                   "job_id": job_data.get("job_id"),
+                   "operation": job_data.get("operation"),
+                   "input_file": file_path
+        }
+
+        # Send JSON payload
+        sock.send(json.dumps(payload).encode("utf-8"))
+
+        response = recv_json(sock)
+
+    except Exception as e:
+        logger.error("Error while running the job for %s", uuid)
+        return jsonify({"error": {"code": JobStatusEnums.FAILED.value, "message": f"Failed to run job {job_id}"}}), 409
+        
 
 @server.route("/api/jobs/<job_id>", methods=["GET"])
 def get_job_info_by_id(job_id):
@@ -106,9 +146,31 @@ def get_job_info_by_id(job_id):
 
     with open(job_file, "r", encoding="utf-8") as file:
         logger.info("Getting job info: %s", job_id)
-        data = json.load(file)
-        return jsonify(data)
+        try:
+            data = json.load(file)
+            return jsonify(data)
+        except Exception as e:
+            return jsonify({"error": {"code": "INVALID_JSON", "message": f"How is that even possible?"}}), 500
+
 
 @server.route("/api/jobs/<job_id>/result", methods=["GET"])
 def get_job_status_by_id(job_id):
     assert job_id == request.view_args['job_id']
+
+def recv_json(sock:socket.socket):
+    """Receives data fro socket connection and converts it to python JSON object (dict).
+
+    Blocks the main flow until the data is received.
+    
+    Args:
+        sock: Socket connection object."""
+    recv = sock.recv(1024).decode("utf-8")
+    json_string = ""
+    
+    with sock as s:
+        while(recv):
+
+            json_string += recv
+            recv = s.recv(1024).decode("utf-8")
+
+    return json.loads(recv)

@@ -28,15 +28,14 @@ class ApiClient():
         logger.info("Sending request to %s", api)
 
         response = requests.get(api)
+        body : dict = response.json()
+
         if (response.ok):
-            body : dict = response.json()
             logger.info(f"Response from server: {body}")
             return body.get("operations")
         
         logger.error("Error while fetching data from the server.")
         return {}
-
-    # TODO: implement Client logic
 
     def create_job(self, operation, basename) -> dict:
         api = self.base_url + "/api/jobs"
@@ -45,16 +44,35 @@ class ApiClient():
         data = {"operation": operation, "filename": basename}
 
         response = requests.post(api, json=json.dumps(data))
-        if(response.ok):
-            body : dict = response.json()
+        body : dict = response.json()
+        
+        if(response.status_code == 201):
             logger.info(f"Response from server: {body}")
+            # return only data part of the body
             return body
         
-        logger.error("Error while fetching data from the server.")
-        return {}
+        logger.error("Error while sending request to the server.")
+        return body
 
     def run_job(self, job_id) -> dict:
-        pass
+        """Starts the operation for a job with id.
+        
+        Args:
+            job_id: UUID string of the job to start.
+        """
+
+        api = self.base_url + f"/api/jobs/{job_id}/run"
+        logger.info("Sending request to %s", api)
+
+        response = requests.post(api)
+        body : dict = response.json()
+
+        if(response.ok):
+            logger.info(f"Response from server: {body}")
+            return body
+
+        logger.error("Error while fetching data from the server.")
+        return body
 
     def get_job_status(self, job_id) -> dict:
         pass

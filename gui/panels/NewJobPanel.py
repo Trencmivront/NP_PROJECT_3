@@ -230,6 +230,7 @@ class NewJobPanel(tk.Frame):
             try:
                 client = ApiClient()
                 result = client.create_job(operation, basename)
+                
                 self.after(0, lambda: self._on_job_created(result))
             except Exception as exc:
                 logger.error(f"Job creation failed: {exc}", exc_info=True)

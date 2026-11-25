@@ -14,5 +14,6 @@ class ErrorEnums(enum.StrEnum):
     JOB_NOT_READY = "The job must be ready before proccessing."
     INVALID_REQUEST = "Unknown request from the client."
     FILE_SIZE_LIMIT_EXCEEDED = "File size limit is exceeded. (10mb)"
+    JOB_NOT_FOUND = "Job not found for the operation."
 
 
