@@ -287,7 +287,7 @@ class JobPanel(tk.Frame):
 
         def worker():
             try:
-                # TODO: self.client.upload_file(job_id, local_filepath, filename)
+                # TODO: self.transfer_client.upload_file(job_id, local_filepath, filename)
                 # Must return {"ok": True, "status": "READY"} or raise.
                 result = self.transfer_client.upload_file(
                     self._job_id, self._local_path, self._filename
@@ -322,8 +322,8 @@ class JobPanel(tk.Frame):
 
         def worker():
             try:
-                # TODO: self.client.run_job(job_id) → {"job_id", "status": "PROCESSING"}
-                result = self.client.run_job(self._job_id)
+                # TODO: self.api_client.run_job(job_id) → {"job_id", "status": "PROCESSING"}
+                result = self.api_client.run_job(self._job_id)
                 self.after(0, lambda: self._on_run_accepted(result))
             except Exception as exc:
                 logger.error(f"Run request failed: {exc}", exc_info=True)
@@ -356,8 +356,8 @@ class JobPanel(tk.Frame):
 
         def worker():
             try:
-                # TODO: self.client.get_job_status(job_id)
-                data = self.client.get_job_status(self._job_id)
+                # TODO: self.api_client.get_job_status(job_id)
+                data = self.api_client.get_job_status(self._job_id)
                 self.after(0, lambda: self._on_poll_result(data))
             except Exception as exc:
                 logger.warning(f"Poll error: {exc}")
@@ -401,8 +401,8 @@ class JobPanel(tk.Frame):
     def _fetch_result(self):
         def worker():
             try:
-                # TODO: self.client.get_job_result(job_id)
-                data = self.client.get_job_result(self._job_id)
+                # TODO: self.api_client.get_job_result(job_id)
+                data = self.api_client.get_job_result(self._job_id)
                 self.after(0, lambda: self._on_result_loaded(data))
             except Exception as exc:
                 logger.error(f"Result fetch failed: {exc}", exc_info=True)
@@ -450,9 +450,9 @@ class JobPanel(tk.Frame):
 
         def worker():
             try:
-                # TODO: self.client.download_report(job_id, report_filename, save_path)
+                # TODO: self.transfer_client.download_report(job_id, report_filename, save_path)
                 # Must save the file to save_path and return {"ok": True, "saved_to": str}.
-                result = self.client.download_report(
+                result = self.transfer_client.download_report(
                     self._job_id, self._report_fname, save_path
                 )
                 self.after(0, lambda: self._on_download_done(result, save_path))
@@ -481,7 +481,7 @@ class JobPanel(tk.Frame):
 
         def worker():
             try:
-                data = self.client.get_job_status(self._job_id)
+                data = self.api_client.get_job_status(self._job_id)
                 self.after(0, lambda: self._apply_refreshed(data))
             except Exception as exc:
                 self.after(0, lambda: self._set_msg(f"Refresh error: {exc}", T.DANGER))

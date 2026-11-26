@@ -6,7 +6,7 @@ import json
 from logic.customenums import *
 import threading
 from pathlib import Path
-
+from logic.include import *
 
 logger = get_logger("FileTransferServer")
 
@@ -36,18 +36,18 @@ class FileTransferServer():
                     return
             # create a new upload thread for each client
             # each will use their own folder
-            threading.Thread(target=self.file_upload_worker, args={client}, daemon=True).start
+            threading.Thread(target=self.client_handler, args={client}, daemon=True).start()
                 
 
     def client_handler(self, client:socket.socket):
-        data:dict = recv_json(client)
+        check_data:dict = json.loads(recv_json(client))
 
-        if not data:
+        if not check_data:
             return {"error": {"code": "NO_DATA", "message": "No data given to the file transfer server, you are not funny."}}
         
         # I decided to get the file size at first.
-        if(data.get("file_size") > 10):
-            logger.warning("File size exceeded 10mb upload limit, uuid: %s, size: %d", data.get("uuid"), data.get("file_size"))
+        if(check_data.get("file_size") > 10):
+            logger.warning("File size exceeded 10mb upload limit, uuid: %s, size: %d", check_data.get("uuid"), check_data.get("file_size"))
 
             response = {"ok": False, "status": JobStatusEnums.FAILED.value, "message": ErrorEnums.FILE_SIZE_LIMIT_EXCEEDED.value}
             client.sendall(json.dumps(response).encode("utf-8"))
@@ -55,6 +55,12 @@ class FileTransferServer():
         # After validating the size, get the full file.
         # If client could come to this step, then it's file is already validated
 
+        response = {"ok": True, "status": JobStatusEnums.WAITING_FOR_UPLOAD.value, "message": "File size is accepted by the server."}
+        client.sendall(json.dumps(response).encode("utf-8"))
+
+        # now receive the complete file
+        data:dict = json.loads(recv_json(client))
+        
         # redirect the action based on the type of it
         if data.get("type") == JobStatusEnums.UPLOAD.value:
             self.file_upload_worker(data)
@@ -76,7 +82,6 @@ class FileTransferServer():
         Args:
             sock: Transfer client socket."""
         # returns a python JSON object
-
 
         basename:str = f"/jobs/{data.get("uuid")}/" + data.get("filename")
 
@@ -110,22 +115,3 @@ def is_csv(filename):
         return True
     except (OSError, UnicodeDecodeError, csv.Error):
         return False
-
-def recv_json(sock:socket.socket):
-    """Receives data fro socket connection and converts it to python JSON object (dict).
-
-    Blocks the main flow until the data is received.
-    
-    Args:
-        sock: Socket connection object."""
-    
-    recv = sock.recv(1024).decode("utf-8")
-    json_string = ""
-    
-    with sock as s:
-        while(recv):
-
-            json_string += recv
-            recv = s.recv(1024).decode("utf-8")
-
-    return json.loads(recv)

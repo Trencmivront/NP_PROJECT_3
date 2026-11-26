@@ -7,6 +7,7 @@ from pathlib import Path
 from logic.FileTransferServer import FileTransferServer
 import socket
 from threading import RLock, Thread
+from logic.include import *
 _JOBS_FOLDER = "data/jobs"
 _RPC_WORKER_HOST = "127.0.0.1"
 _RPC_WORKER_PORT = 5002
@@ -51,7 +52,8 @@ def create_job():
     database and writing to same file has so many problems."""
 
     # get required values from request
-    data = json.loads(request.get_json())
+    # if no request, set it to be empty
+    data = request.get_json() or {}
     operation:str = data.get("operation")
     filename:str = data.get("filename")
 
@@ -97,6 +99,7 @@ def create_job():
 # error (null unless FAILED); unknown job returns 404.
 @server.route("/api/jobs/<job_id>/run", methods=["POST"])
 def run_job(job_id):
+    global request_id
     assert job_id == request.view_args['job_id']
 
     job_file = Path(_JOBS_FOLDER) / job_id / "job_data.json"
@@ -104,7 +107,11 @@ def run_job(job_id):
     if not job_file.exists():
         return jsonify({"error": {"code": "NOT_FOUND", "message": f"Job {job_id} not found"}}), 404
 
-    job_data:dict = json.load(job_file)
+
+    job_data:dict = {}
+    with open(job_file, "r", encoding="utf-8") as file:
+        job_data:dict = json.load(file)
+    
     file_path = Path(_JOBS_FOLDER) / job_id / job_data.get("filename")
 
     if not file_path.exists():
@@ -122,18 +129,25 @@ def run_job(job_id):
         payload = {"request_id": request_id,
                    "job_id": job_data.get("job_id"),
                    "operation": job_data.get("operation"),
-                   "input_file": file_path
+                   "input_file": str(file_path)
         }
 
         # Send JSON payload
-        sock.send(json.dumps(payload).encode("utf-8"))
+        sock.send((json.dumps(payload) + "\n").encode("utf-8"))
 
-        response = recv_json(sock)
+        response:dict = json.loads(recv_json(sock))
+        # socket work is done
+        sock.close()
+
+        if response.get("ok"):
+            return jsonify({ "job_id": job_id, "status": JobStatusEnums.PROCESSING.value}), 200
+        else:
+            return jsonify({ "job_id": job_id, "status": JobStatusEnums.FAILED.value}), 400
 
     except Exception as e:
-        logger.error("Error while running the job for %s", uuid)
+        logger.error("Error while running the job for %s", job_id)
+        sock.close()
         return jsonify({"error": {"code": JobStatusEnums.FAILED.value, "message": f"Failed to run job {job_id}"}}), 409
-        
 
 @server.route("/api/jobs/<job_id>", methods=["GET"])
 def get_job_info_by_id(job_id):
@@ -156,21 +170,4 @@ def get_job_info_by_id(job_id):
 @server.route("/api/jobs/<job_id>/result", methods=["GET"])
 def get_job_status_by_id(job_id):
     assert job_id == request.view_args['job_id']
-
-def recv_json(sock:socket.socket):
-    """Receives data fro socket connection and converts it to python JSON object (dict).
-
-    Blocks the main flow until the data is received.
-    
-    Args:
-        sock: Socket connection object."""
-    recv = sock.recv(1024).decode("utf-8")
-    json_string = ""
-    
-    with sock as s:
-        while(recv):
-
-            json_string += recv
-            recv = s.recv(1024).decode("utf-8")
-
-    return json.loads(recv)
+    pass
