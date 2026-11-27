@@ -14,7 +14,7 @@ class TransferClient():
     def connect(self):
         self.sock.connect((self.host, self.port))
 
-    def upload_file(self, job_id, filepath, filename) -> dict: 
+    def upload_file(self, job_id, filepath) -> dict: 
         """Read a file and send it to the server as JSON."""
 
         filename = os.path.basename(filepath)
@@ -30,7 +30,7 @@ class TransferClient():
         }
 
         # Send JSON payload
-        self.sock.send(json.dumps(payload).encode("utf-8"))
+        self.sock.send((json.dumps(payload) + "\n").encode("utf-8"))
                                                                                                                                                                                         
         # Wait for server response                                                                                                                                                     
         response:dict = json.loads(recv_json(self.sock))
@@ -45,16 +45,17 @@ class TransferClient():
             }
 
             # resend the object
-            self.sock.send(json.dumps(payload).encode("utf-8"))
+            self.sock.send((json.dumps(payload) + "\n").encode("utf-8"))
                                                                                                                                                                                             
             # get the result response                                                                                                                                                     
             response:dict = json.loads(recv_json(self.sock))
 
         # close the connection, one shot
         self.close()                                                                                                                                
-        return json.loads(response)
+        return response
 
     def download_report(self):
+        #TODO: implement this shit
         pass
 
     def close(self):

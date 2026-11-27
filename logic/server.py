@@ -39,7 +39,7 @@ def get_operations():
 
     with open("data/db.json", "r") as file:  
         return jsonify(json.load(file)), 200
-
+    # possible error
     return jsonify(""), 500
 
 
@@ -53,12 +53,12 @@ def create_job():
 
     # get required values from request
     # if no request, set it to be empty
-    data = request.get_json() or {}
-    operation:str = data.get("operation")
-    filename:str = data.get("filename")
+    data:dict = request.get_json() or {}
+    operation:str = data.get("operation") or ""
+    filename:str = data.get("filename") or ""
 
     # for each case, we generate a job_id and return same response
-    if((operation == "text_report" and filename.endswith(".txt"))
+    if(filename and operation and (operation == "text_report" and filename.endswith(".txt"))
        or (operation == "csv_summary" and filename.endswith(".csv"))):
         
         job_id = str(uuid.uuid4())
@@ -100,6 +100,7 @@ def create_job():
 @server.route("/api/jobs/<job_id>/run", methods=["POST"])
 def run_job(job_id):
     global request_id
+
     assert job_id == request.view_args['job_id']
 
     job_file = Path(_JOBS_FOLDER) / job_id / "job_data.json"
@@ -136,8 +137,6 @@ def run_job(job_id):
         sock.send((json.dumps(payload) + "\n").encode("utf-8"))
 
         response:dict = json.loads(recv_json(sock))
-        # socket work is done
-        sock.close()
 
         if response.get("ok"):
             return jsonify({ "job_id": job_id, "status": JobStatusEnums.PROCESSING.value}), 200
@@ -146,8 +145,10 @@ def run_job(job_id):
 
     except Exception as e:
         logger.error("Error while running the job for %s", job_id)
-        sock.close()
         return jsonify({"error": {"code": JobStatusEnums.FAILED.value, "message": f"Failed to run job {job_id}"}}), 409
+    finally:
+        # socket work is done
+        sock.close()
 
 @server.route("/api/jobs/<job_id>", methods=["GET"])
 def get_job_info_by_id(job_id):
@@ -166,8 +167,8 @@ def get_job_info_by_id(job_id):
         except Exception as e:
             return jsonify({"error": {"code": "INVALID_JSON", "message": f"How is that even possible?"}}), 500
 
-
 @server.route("/api/jobs/<job_id>/result", methods=["GET"])
 def get_job_status_by_id(job_id):
     assert job_id == request.view_args['job_id']
+    #TODO: implement this shit please
     pass

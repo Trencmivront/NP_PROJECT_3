@@ -45,10 +45,10 @@ class RPCWorker():
         Runs the work based on the operation type. Writes results to disk and sends a simple data to the server."""
         response:dict = json.loads(recv_json(sock))
 
-        if(not Path(response.get("input_file")).is_file()):
+        if(not response.get("input_file") and not Path(response.get("input_file")).is_file()):
 
             logger.info("Invalid path for request: %s", response.get("request_id"))
-            request = {"request_id":id,"ok":False,"error":{"code": ErrorEnums.INVALID_REQUEST.value,"message":"Given path is invalid."}}
+            request = {"request_id": response.get("request_id"),"ok": False,"error": {"code": ErrorEnums.INVALID_REQUEST.value,"message":"Given path is invalid."}}
             sock.sendall((json.dumps(request) + "\n").encode("utf-8"))
 
             try:
@@ -67,6 +67,10 @@ class RPCWorker():
 
             # IF HE ASKS FOR RESULT, AND "PROCESSING" STATE AT THE SAME TIME, HOW IS MY TCP CONNECTION SHOULD SEND THEM?
             result = self.txt_work(file_path=response.get("input_file"))
+
+        elif(response.get("operation") == "csv_summary"):
+            #TODO: implement this block
+            pass
 
         if result:
             # read the contents of the job_data
@@ -106,6 +110,10 @@ class RPCWorker():
                 json.dump(result, file, indent=2)
 
             return result
+
+    def csv_summary():
+        #TODO: implement this block
+        pass
         
     def close(self):
         """Closes the file rpc server."""

@@ -253,7 +253,6 @@ class NewJobPanel(tk.Frame):
             JobPanel,
             job_id=job_id,
             operation=self._op,
-            filename=os.path.basename(self._filepath),
             local_filepath=self._filepath,
         )
 

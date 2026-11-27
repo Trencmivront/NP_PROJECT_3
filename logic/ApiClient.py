@@ -35,7 +35,7 @@ class ApiClient():
             return body.get("operations")
         
         logger.error("Error while fetching data from the server.")
-        return {}
+        return list({})
 
     def create_job(self, operation, basename) -> dict:
         api = self.base_url + "/api/jobs"
@@ -43,7 +43,7 @@ class ApiClient():
 
         data = {"operation": operation, "filename": basename}
 
-        response = requests.post(api, json=json.dumps(data))
+        response = requests.post(api, json=data)
         body : dict = response.json()
         
         if(response.status_code == 201):
@@ -75,7 +75,9 @@ class ApiClient():
         return body
 
     def get_job_status(self, job_id) -> dict:
+        #TODO: implement this shit
         pass
 
     def get_job_result(self, job_id) -> dict:
+        #TODO: implement this shit
         pass

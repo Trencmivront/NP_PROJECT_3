@@ -36,42 +36,59 @@ class FileTransferServer():
                     return
             # create a new upload thread for each client
             # each will use their own folder
-            threading.Thread(target=self.client_handler, args={client}, daemon=True).start()
+            threading.Thread(target=self.client_handler, args={client,}, daemon=True).start()
                 
 
     def client_handler(self, client:socket.socket):
-        check_data:dict = json.loads(recv_json(client))
+        data:dict = json.loads(recv_json(client))
 
-        if not check_data:
+        if not data:
             return {"error": {"code": "NO_DATA", "message": "No data given to the file transfer server, you are not funny."}}
         
         # I decided to get the file size at first.
-        if(check_data.get("file_size") > 10):
-            logger.warning("File size exceeded 10mb upload limit, uuid: %s, size: %d", check_data.get("uuid"), check_data.get("file_size"))
+        # if it doesn't exists, skip to the operation part
+        # This block is for UPLOAD action.
+        if(data.get("file_size")):
+            if(data.get("file_size") > 10):
+                logger.warning("File size exceeded 10mb upload limit, uuid: %s, size: %d", data.get("uuid"), data.get("file_size"))
 
-            response = {"ok": False, "status": JobStatusEnums.FAILED.value, "message": ErrorEnums.FILE_SIZE_LIMIT_EXCEEDED.value}
-            client.sendall(json.dumps(response).encode("utf-8"))
-            return
-        # After validating the size, get the full file.
-        # If client could come to this step, then it's file is already validated
+                response = {"ok": False, "status": JobStatusEnums.FAILED.value, "message": ErrorEnums.FILE_SIZE_LIMIT_EXCEEDED.value}
+                client.sendall((json.dumps(response) + "\n").encode("utf-8"))
 
-        response = {"ok": True, "status": JobStatusEnums.WAITING_FOR_UPLOAD.value, "message": "File size is accepted by the server."}
-        client.sendall(json.dumps(response).encode("utf-8"))
+                try:
+                    client.close()
+                except Exception:
+                    logger.warning("Client is already closed.")
+                
+                return
+            # After validating the size, get the full file.
+            # If client could come to this step, then it's file is already validated
 
-        # now receive the complete file
-        data:dict = json.loads(recv_json(client))
+            response = {"ok": True, "status": JobStatusEnums.WAITING_FOR_UPLOAD.value, "message": "File size is accepted by the server."}
+            client.sendall((json.dumps(response) + "\n").encode("utf-8"))
+
+            # now receive the complete file
+            data:dict = json.loads(recv_json(client))
         
         # redirect the action based on the type of it
         if data.get("type") == JobStatusEnums.UPLOAD.value:
-            self.file_upload_worker(data)
+            response = self.file_upload_worker(data)
+            client.sendall((json.dumps(response) + "\n").encode("utf-8"))
+            logger.info("File uploaded for job: %d", data.get("uuid"))
+        
+        try:
+            client.close()
+        except Exception:
+            logger.warning("Client is already closed.")
 
     def close(self):
         """Closes the file transfer server."""
         with self._lock:
             self.closed = True
-        self.close()
+        self.sock.close()
 
     def report_download_worker(self):
+        #TODO: implement this shit,
         pass
 
     def file_upload_worker(self, data:dict) -> dict:
@@ -83,13 +100,13 @@ class FileTransferServer():
             sock: Transfer client socket."""
         # returns a python JSON object
 
-        basename:str = f"/jobs/{data.get("uuid")}/" + data.get("filename")
+        basename:str = f"data/jobs/{data.get("uuid")}/" + data.get("filename")
 
         # make sure that the dicretory exists
-        if not Path(basename).is_dir():
+        if not Path(basename).parent.is_dir():
             return {"ok": False, "status": ErrorEnums.JOB_NOT_FOUND.value}
 
-        with open(basename, "w") as file:
+        with open(basename, "w", encoding="utf-8") as file:
             file.write(data.get("contents"))
 
         job_data_file = f"/jobs/{data.get("uuid")}/job_data.json"

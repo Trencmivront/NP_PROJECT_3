@@ -43,8 +43,7 @@ _POLL_INTERVAL = 2000
 class JobPanel(tk.Frame):
     """Full lifecycle view for a single job."""
 
-    def __init__(self, master, job_id: str, operation: dict,
-                 filename: str, local_filepath: str):
+    def __init__(self, master, job_id: str, operation: dict, local_filepath: str):
         """
         Parameters
         ----------
@@ -57,7 +56,6 @@ class JobPanel(tk.Frame):
         super().__init__(master, bg=T.BG_DARK)
         self._job_id        = job_id
         self._op            = operation
-        self._filename      = filename
         self._local_path    = local_filepath
         self._status        = "WAITING_FOR_UPLOAD"
         self._report_fname  = ""
@@ -120,8 +118,7 @@ class JobPanel(tk.Frame):
 
         kv_row(info_card, [
             ("Job ID",    self._job_id,              T.INFO),
-            ("Operation", self._op.get("name", ""),  T.TEXT_PRI),
-            ("File",      self._filename,             T.TEXT_PRI),
+            ("Operation", self._op.get("name", ""),  T.TEXT_PRI)
         ])
 
         # Status badge row
@@ -140,7 +137,7 @@ class JobPanel(tk.Frame):
         tk.Label(self._upload_card, text="Upload Input File",
                  bg=T.BG_CARD, fg=T.TEXT_PRI, font=T.FONT_SUB).pack(anchor="w")
         tk.Label(self._upload_card,
-                 text=f"File: {self._filename}  •  Path: {self._local_path}",
+                 text=f"Path: {self._local_path}",
                  bg=T.BG_CARD, fg=T.TEXT_SEC, font=T.FONT_SMALL,
                  wraplength=650, justify="left").pack(anchor="w", pady=(2, T.PAD_SM))
 
@@ -290,7 +287,7 @@ class JobPanel(tk.Frame):
                 # TODO: self.transfer_client.upload_file(job_id, local_filepath, filename)
                 # Must return {"ok": True, "status": "READY"} or raise.
                 result = self.transfer_client.upload_file(
-                    self._job_id, self._local_path, self._filename
+                    self._job_id, self._local_path
                 )
                 self.after(0, lambda: self._on_upload_done(result))
             except Exception as exc:
