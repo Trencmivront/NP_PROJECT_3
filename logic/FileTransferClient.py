@@ -54,9 +54,33 @@ class TransferClient():
         self.close()                                                                                                                                
         return response
 
-    def download_report(self):
-        #TODO: implement this shit
-        pass
+    def download_report(self, job_id, report_filename, save_path) -> dict:
+        """Request a report file from the server and save it to save_path."""
+
+        payload = {
+            "uuid": job_id,
+            "filename": report_filename,
+            "type": JobStatusEnums.DOWNLOAD.value
+        }
+
+        # Send JSON payload
+        self.sock.sendall((json.dumps(payload) + "\n").encode("utf-8"))
+
+        # Wait for server response
+        response: dict = json.loads(recv_json(self.sock))
+
+        if response.get("ok"):
+            parent = os.path.dirname(str(save_path))
+            if parent:
+                os.makedirs(parent, exist_ok=True)
+            with open(save_path, "w", encoding="utf-8") as f:
+                f.write(response.get("contents", ""))
+
+            self.close()
+            return {"ok": True, "saved_to": str(save_path)}
+
+        self.close()
+        return response
 
     def close(self):
         self.sock.close()

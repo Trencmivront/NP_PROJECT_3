@@ -74,7 +74,11 @@ class FileTransferServer():
         if data.get("type") == JobStatusEnums.UPLOAD.value:
             response = self.file_upload_worker(data)
             client.sendall((json.dumps(response) + "\n").encode("utf-8"))
-            logger.info("File uploaded for job: %d", data.get("uuid"))
+            logger.info("File uploaded for job: %s", data.get("uuid"))
+        elif data.get("type") == JobStatusEnums.DOWNLOAD.value:
+            response = self.report_download_worker(data)
+            client.sendall((json.dumps(response) + "\n").encode("utf-8"))
+            logger.info("Report downloaded for job: %s", data.get("uuid"))
         
         try:
             client.close()
@@ -87,9 +91,18 @@ class FileTransferServer():
             self.closed = True
         self.sock.close()
 
-    def report_download_worker(self):
-        #TODO: implement this shit,
-        pass
+    def report_download_worker(self, data: dict) -> dict:
+        """Reads the requested report file for a job and returns its contents."""
+        report_path = Path(f"data/jobs/{data.get('uuid')}/{data.get('filename')}")
+
+        if not report_path.is_file():
+            return {"ok": False, "status": ErrorEnums.JOB_NOT_FOUND.value}
+
+        with open(report_path, "r", encoding="utf-8") as file:
+            contents = file.read()
+
+        logger.info("Report read completed successfully, uuid: %s", data.get("uuid"))
+        return {"ok": True, "contents": contents}
 
     def file_upload_worker(self, data:dict) -> dict:
         """Receives data about the file for job from socket.

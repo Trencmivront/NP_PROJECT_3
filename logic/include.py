@@ -1,8 +1,10 @@
 import socket
-import json
 
 def recv_json(sock: socket.socket) -> str:
-    """Reads json message from the socket and sends it as string."""
+    """Reads json message from the socket and sends it as string.
+    
+    Args:
+        sock: The client socket to reveive json data from."""
     data = bytearray()
 
     while True:

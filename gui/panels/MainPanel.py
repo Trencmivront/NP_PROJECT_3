@@ -18,7 +18,7 @@ The call is made in a background thread; the UI is updated via root.after().
 import threading
 import tkinter as tk
 
-from logic.ApiClient import ApiClient          # TODO: implement logic/ApiClient.py
+from logic.ApiClient import ApiClient
 from gui import theme as T
 from gui import widgets as W
 from logic.logger import get_logger

@@ -1,6 +1,5 @@
 # example codes used from week9 (06b-flask-restAPI-client)
 import requests
-import json
 from logic.logger import get_logger
 
 logger = get_logger("ApiClient")
@@ -75,9 +74,41 @@ class ApiClient():
         return body
 
     def get_job_status(self, job_id) -> dict:
-        #TODO: implement this shit
-        pass
+        """Gets the status of a job with id.
+        
+        Args:
+            job_id: UUID string of the job.
+        """
+
+        api = self.base_url + f"/api/jobs/{job_id}"
+        logger.info("Sending request to %s", api)
+
+        response = requests.get(api)
+        body : dict = response.json()
+
+        if(response.ok):
+            logger.info(f"Response from server: {body}")
+            return body
+
+        logger.error("Error while fetching data from the server.")
+        return body
 
     def get_job_result(self, job_id) -> dict:
-        #TODO: implement this shit
-        pass
+        """Gets the result of a job with id.
+        
+        Args:
+            job_id: UUID string of the job.
+        """
+
+        api = self.base_url + f"/api/jobs/{job_id}/result"
+        logger.info("Sending request to %s", api)
+
+        response = requests.get(api)
+        body : dict = response.json()
+
+        if(response.ok):
+            logger.info(f"Response from server: {body}")
+            return body
+
+        logger.error("Error while fetching data from the server.")
+        return body

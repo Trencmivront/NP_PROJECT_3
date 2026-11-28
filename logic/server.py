@@ -39,9 +39,6 @@ def get_operations():
 
     with open("data/db.json", "r") as file:  
         return jsonify(json.load(file)), 200
-    # possible error
-    return jsonify(""), 500
-
 
 @server.route("/api/jobs", methods=["POST"])
 def create_job():
@@ -58,8 +55,8 @@ def create_job():
     filename:str = data.get("filename") or ""
 
     # for each case, we generate a job_id and return same response
-    if(filename and operation and (operation == "text_report" and filename.endswith(".txt"))
-       or (operation == "csv_summary" and filename.endswith(".csv"))):
+    if(filename and operation and ((operation == "text_report" and filename.endswith(".txt"))
+       or (operation == "csv_summary" and filename.endswith(".csv")))):
         
         job_id = str(uuid.uuid4())
 
@@ -76,7 +73,7 @@ def create_job():
         job_folder.mkdir(parents=True, exist_ok=True)
 
         # initially there is no error
-        data = { "job_id": job_id, "operation": operation, "filename": filename, "status": JobStatusEnums.WAITING_FOR_UPLOAD.value, "error": ""}
+        data = { "job_id": job_id, "operation": operation, "filename": filename, "status": JobStatusEnums.WAITING_FOR_UPLOAD.value, "error": None}
 
         # write the job as json file
         job_file = job_folder / "job_data.json"
@@ -119,6 +116,7 @@ def run_job(job_id):
         return jsonify({"error": {"code": "NOT_FOUND", "message": f"File for job {job_id} not found"}}), 404
 
     # send request to the RPCWorker from server
+    sock = None
     try:
         sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         sock.connect((_RPC_WORKER_HOST, _RPC_WORKER_PORT))
@@ -134,7 +132,7 @@ def run_job(job_id):
         }
 
         # Send JSON payload
-        sock.send((json.dumps(payload) + "\n").encode("utf-8"))
+        sock.sendall((json.dumps(payload) + "\n").encode("utf-8"))
 
         response:dict = json.loads(recv_json(sock))
 
@@ -170,5 +168,34 @@ def get_job_info_by_id(job_id):
 @server.route("/api/jobs/<job_id>/result", methods=["GET"])
 def get_job_status_by_id(job_id):
     assert job_id == request.view_args['job_id']
-    #TODO: implement this shit please
-    pass
+
+    job_file = Path(_JOBS_FOLDER) / job_id / "job_data.json"
+
+    if not job_file.exists():
+        return jsonify({"error": {"code": "NOT_FOUND", "message": f"Job {job_id} not found"}}), 404
+
+    with open(job_file, "r", encoding="utf-8") as file:
+        try:
+            job_data = json.load(file)
+        except Exception:
+            return jsonify({"error": {"code": "INVALID_JSON", "message": "Failed to parse job data."}}), 500
+
+    operation = job_data.get("operation")
+    report_filename = "text_report.json" if operation == "text_report" else "csv_report.json"
+    report_file = Path(_JOBS_FOLDER) / job_id / report_filename
+
+    if not report_file.exists():
+        return jsonify({"error": {"code": "NOT_READY", "message": f"Result for job {job_id} is not ready"}}), 409
+
+    with open(report_file, "r", encoding="utf-8") as file:
+        try:
+            result = json.load(file)
+        except Exception:
+            return jsonify({"error": {"code": "INVALID_JSON", "message": "Failed to parse report data."}}), 500
+
+    return jsonify({
+        "job_id": job_id,
+        "status": job_data.get("status"),
+        "result": result,
+        "report_filename": report_filename,
+    }), 200

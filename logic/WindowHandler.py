@@ -1,6 +1,6 @@
 #NOTE: This is the same file I've been using in my projects.
+# only the threading part was removed as it was colliding with tkinter threads
 import tkinter as tk
-import threading
 from logic.logger import get_logger
 from . import cache
 
