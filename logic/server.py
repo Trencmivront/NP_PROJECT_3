@@ -5,6 +5,7 @@ from logic.logger import get_logger
 import uuid
 from pathlib import Path
 from logic.FileTransferServer import FileTransferServer
+from logic.RPCWorker import RPCWorker
 import socket
 from threading import RLock, Thread
 from logic.include import *
@@ -28,6 +29,8 @@ def start(host="0.0.0.0", port=5000):
 
     # start the file transfer server
     Thread(target=FileTransferServer().start, daemon=True).start()
+    # start the RPCWorker server
+    Thread(target=RPCWorker().start, daemon=True).start()
     
     global server
     server.run(host=host, port=port)
@@ -145,8 +148,9 @@ def run_job(job_id):
         logger.error("Error while running the job for %s", job_id)
         return jsonify({"error": {"code": JobStatusEnums.FAILED.value, "message": f"Failed to run job {job_id}"}}), 409
     finally:
-        # socket work is done
-        sock.close()
+        if sock is not None:
+            # socket work is done
+            sock.close()
 
 @server.route("/api/jobs/<job_id>", methods=["GET"])
 def get_job_info_by_id(job_id):

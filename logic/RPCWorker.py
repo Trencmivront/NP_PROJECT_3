@@ -151,6 +151,7 @@ class RPCWorker():
                     if header is None:
                         header = [name.strip() for name in record]
                     elif len(header) != len(record):
+                        # return None and let blocks handle sending error
                         logger.warning("Record data length is not equal to header length.")
                         return None
                     else:
@@ -162,6 +163,7 @@ class RPCWorker():
             logger.warning("Error in csv_summary: %s", e)
             return None
 
+        # list for holding all summaries
         summaries = []
         for col_idx, name in enumerate(header):
             col_values = [row[col_idx] for row in rows]
@@ -169,6 +171,7 @@ class RPCWorker():
 
             numbers = []
             all_finite_numbers = len(col_values) > 0
+            # check if there are any infinite numbers
             for value in col_values:
                 try:
                     number = Decimal(value)
@@ -192,6 +195,7 @@ class RPCWorker():
                     "mean": json_number(mean),
                 }
             else:
+                # at least one number is not finite
                 summary = {
                     "column": name,
                     "non_empty_count": non_empty_count,
@@ -199,6 +203,7 @@ class RPCWorker():
 
             summaries.append(summary)
 
+        # result body
         result = {
             "data_row_count": len(rows),
             "columns": summaries,

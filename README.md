@@ -15,3 +15,9 @@ As described in project, AI usage is allowed for GUI. So, I did use AI for GUI. 
     python3 AppServer.py <host> <port>
     # Where `host` and `port` values are optional.
 ```
+
+README with installation, dependencies and versions, startup order, addresses/ports, example commands,
+operation definitions, API endpoints, TCP framing, RPC message format, maximum file size, and file/log
+locations.
+Design notes explaining the module responsibilities, job-status transitions, JSON message formats, concurrency
+approach, operation dispatch/allowlist, and error handling

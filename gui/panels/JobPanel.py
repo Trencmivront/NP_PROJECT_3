@@ -27,9 +27,11 @@ import json
 import threading
 import tkinter as tk
 from tkinter import filedialog
+from logic.customenums import *
 
 from logic.ApiClient import ApiClient
 from logic.FileTransferClient import TransferClient
+from logic.customenums import JobStatusEnums
 from gui import theme as T
 from gui import widgets as W
 from gui.components.BackButton import BackButton
@@ -57,13 +59,12 @@ class JobPanel(tk.Frame):
         self._job_id        = job_id
         self._op            = operation
         self._local_path    = local_filepath
-        self._status        = "WAITING_FOR_UPLOAD"
+        self._status        = JobStatusEnums.WAITING_FOR_UPLOAD
         self._report_fname  = ""
         self._polling       = False
 
         # initialize the client globally
         self.api_client = ApiClient()
-        self.transfer_client = TransferClient()
 
         self._build_ui()
         self._refresh_ui_for_status()
@@ -238,39 +239,40 @@ class JobPanel(tk.Frame):
     def _refresh_ui_for_status(self):
         """Enable / disable sections based on current job status."""
         s = self._status
+        status_name = JobStatusEnums(s).name if s in tuple(JobStatusEnums) else str(s)
 
         # Update badge
         self._status_badge.config(
-            text=f"  {s}  ",
-            fg=T.STATUS_COLORS.get(s, T.TEXT_SEC),
+            text=f"  {status_name}  ",
+            fg=T.STATUS_COLORS.get(status_name, T.TEXT_SEC),
         )
 
         # Upload section
-        can_upload = (s == "WAITING_FOR_UPLOAD")
+        can_upload = (s == JobStatusEnums.WAITING_FOR_UPLOAD)
         self._upload_btn.config(state="normal" if can_upload else "disabled")
 
         # Run section
-        can_run = (s == "READY")
+        can_run = (s == JobStatusEnums.READY)
         self._run_btn.config(state="normal" if can_run else "disabled")
 
         # Result / download section
-        completed = (s == "COMPLETED")
+        completed = (s == JobStatusEnums.COMPLETED)
         self._download_btn.config(state="normal" if completed else "disabled")
 
         # Footer hint
         hints = {
-            "WAITING_FOR_UPLOAD": "Upload your file to continue.",
-            "READY":              "File uploaded. Click 'Start Processing'.",
-            "PROCESSING":         "Processing… auto-refreshing every 2 s.",
-            "COMPLETED":          "Job completed. Download the report below.",
-            "FAILED":             "Job failed. See the result section for details.",
+            JobStatusEnums.WAITING_FOR_UPLOAD: "Upload your file to continue.",
+            JobStatusEnums.READY:              "File uploaded. Click 'Start Processing'.",
+            JobStatusEnums.PROCESSING:         "Processing… auto-refreshing every 2 s.",
+            JobStatusEnums.COMPLETED:          "Job completed. Download the report below.",
+            JobStatusEnums.FAILED:             "Job failed. See the result section for details.",
         }
         self._footer_msg.config(text=hints.get(s, ""))
 
         # Auto-poll while processing
-        if s == "PROCESSING" and not self._polling:
+        if s == JobStatusEnums.PROCESSING and not self._polling:
             self._start_polling()
-        elif s not in ("PROCESSING",):
+        elif s != JobStatusEnums.PROCESSING:
             self._polling = False
 
     # ------------------------------------------------------------------
@@ -286,7 +288,9 @@ class JobPanel(tk.Frame):
             try:
                 # TODO: self.transfer_client.upload_file(job_id, local_filepath, filename)
                 # Must return {"ok": True, "status": "READY"} or raise.
-                result = self.transfer_client.upload_file(
+                transfer_client = TransferClient()
+                transfer_client.connect()
+                result = transfer_client.upload_file(
                     self._job_id, self._local_path
                 )
                 self.after(0, lambda: self._on_upload_done(result))
@@ -297,7 +301,7 @@ class JobPanel(tk.Frame):
         threading.Thread(target=worker, daemon=True).start()
 
     def _on_upload_done(self, result: dict):
-        new_status = result.get("status", "READY")
+        new_status = result.get("status", JobStatusEnums.READY)
         self._status = new_status
         self._upload_progress_var.set("✓  Upload accepted — job is READY.")
         self._set_msg("", T.TEXT_SEC)
@@ -329,7 +333,7 @@ class JobPanel(tk.Frame):
         threading.Thread(target=worker, daemon=True).start()
 
     def _on_run_accepted(self, result: dict):
-        self._status = result.get("status", "PROCESSING")
+        self._status = result.get("status", JobStatusEnums.PROCESSING)
         self._set_msg("", T.TEXT_SEC)
         self._poll_lbl.config(text="Polling for result…", fg=T.TEXT_SEC)
         self._refresh_ui_for_status()
@@ -364,9 +368,10 @@ class JobPanel(tk.Frame):
 
     def _on_poll_result(self, data: dict):
         new_status = data.get("status", self._status)
-        self._poll_lbl.config(text=f"Status: {new_status}", fg=T.TEXT_SEC)
+        status_name = JobStatusEnums(new_status).name if new_status in tuple(JobStatusEnums) else str(new_status)
+        self._poll_lbl.config(text=f"Status: {status_name}", fg=T.TEXT_SEC)
 
-        if new_status == self._status and new_status == "PROCESSING":
+        if new_status == self._status and new_status == JobStatusEnums.PROCESSING:
             # still going — schedule next poll
             if self.winfo_exists():
                 self.after(_POLL_INTERVAL, self._poll_cycle)
@@ -375,9 +380,9 @@ class JobPanel(tk.Frame):
         self._status = new_status
         self._polling = False
 
-        if new_status == "COMPLETED":
+        if new_status == JobStatusEnums.COMPLETED:
             self._fetch_result()
-        elif new_status == "FAILED":
+        elif new_status == JobStatusEnums.FAILED:
             err = data.get("error") or {}
             msg = err.get("message", "Unknown failure")
             self._show_result({"error": err}, is_error=True)
@@ -449,7 +454,9 @@ class JobPanel(tk.Frame):
             try:
                 # TODO: self.transfer_client.download_report(job_id, report_filename, save_path)
                 # Must save the file to save_path and return {"ok": True, "saved_to": str}.
-                result = self.transfer_client.download_report(
+                transfer_client = TransferClient()
+                transfer_client.connect()
+                result = transfer_client.download_report(
                     self._job_id, self._report_fname, save_path
                 )
                 self.after(0, lambda: self._on_download_done(result, save_path))
@@ -493,9 +500,9 @@ class JobPanel(tk.Frame):
         self._status = new_status
         self._set_msg("", T.TEXT_SEC)
 
-        if new_status == "COMPLETED" and old_status != "COMPLETED":
+        if new_status == JobStatusEnums.COMPLETED and old_status != JobStatusEnums.COMPLETED:
             self._fetch_result()
-        elif new_status == "FAILED" and old_status != "FAILED":
+        elif new_status == JobStatusEnums.FAILED and old_status != JobStatusEnums.FAILED:
             err = data.get("error") or {}
             self._show_result({"error": err}, is_error=True)
 

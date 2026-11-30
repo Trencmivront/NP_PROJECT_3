@@ -30,7 +30,7 @@ class TransferClient():
         }
 
         # Send JSON payload
-        self.sock.send((json.dumps(payload) + "\n").encode("utf-8"))
+        self.sock.sendall((json.dumps(payload) + "\n").encode("utf-8"))
                                                                                                                                                                                         
         # Wait for server response                                                                                                                                                     
         response:dict = json.loads(recv_json(self.sock))
@@ -49,9 +49,7 @@ class TransferClient():
                                                                                                                                                                                             
             # get the result response                                                                                                                                                     
             response:dict = json.loads(recv_json(self.sock))
-
-        # close the connection, one shot
-        self.close()                                                                                                                                
+                                                                                                                           
         return response
 
     def download_report(self, job_id, report_filename, save_path) -> dict:
@@ -79,7 +77,6 @@ class TransferClient():
             self.close()
             return {"ok": True, "saved_to": str(save_path)}
 
-        self.close()
         return response
 
     def close(self):

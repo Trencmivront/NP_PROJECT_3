@@ -36,14 +36,16 @@ class FileTransferServer():
                     return
             # create a new upload thread for each client
             # each will use their own folder
-            threading.Thread(target=self.client_handler, args={client,}, daemon=True).start()
+            threading.Thread(target=self.client_handler, args=(client,), daemon=True).start()
                 
 
     def client_handler(self, client:socket.socket):
         data:dict = json.loads(recv_json(client))
 
         if not data:
-            return {"error": {"code": "NO_DATA", "message": "No data given to the file transfer server, you are not funny."}}
+            response = {"error": {"code": "NO_DATA", "message": "No data given to the file transfer server, you are not funny."}}
+            send_and_close(client, response)
+            return 
         
         # I decided to get the file size at first.
         # if it doesn't exists, skip to the operation part
@@ -53,37 +55,28 @@ class FileTransferServer():
                 logger.warning("File size exceeded 10mb upload limit, uuid: %s, size: %d", data.get("uuid"), data.get("file_size"))
 
                 response = {"ok": False, "status": JobStatusEnums.FAILED.value, "message": ErrorEnums.FILE_SIZE_LIMIT_EXCEEDED.value}
-                client.sendall((json.dumps(response) + "\n").encode("utf-8"))
 
-                try:
-                    client.close()
-                except Exception:
-                    logger.warning("Client is already closed.")
-                
+                send_and_close(client, response)   
                 return
+            
             # After validating the size, get the full file.
             # If client could come to this step, then it's file is already validated
-
             response = {"ok": True, "status": JobStatusEnums.WAITING_FOR_UPLOAD.value, "message": "File size is accepted by the server."}
             client.sendall((json.dumps(response) + "\n").encode("utf-8"))
 
             # now receive the complete file
             data:dict = json.loads(recv_json(client))
-        
+
+        response:dict = None
         # redirect the action based on the type of it
         if data.get("type") == JobStatusEnums.UPLOAD.value:
             response = self.file_upload_worker(data)
-            client.sendall((json.dumps(response) + "\n").encode("utf-8"))
             logger.info("File uploaded for job: %s", data.get("uuid"))
         elif data.get("type") == JobStatusEnums.DOWNLOAD.value:
             response = self.report_download_worker(data)
-            client.sendall((json.dumps(response) + "\n").encode("utf-8"))
             logger.info("Report downloaded for job: %s", data.get("uuid"))
         
-        try:
-            client.close()
-        except Exception:
-            logger.warning("Client is already closed.")
+        send_and_close(client, response)
 
     def close(self):
         """Closes the file transfer server."""
@@ -122,7 +115,7 @@ class FileTransferServer():
         with open(basename, "w", encoding="utf-8") as file:
             file.write(data.get("contents"))
 
-        job_data_file = f"/jobs/{data.get("uuid")}/job_data.json"
+        job_data_file = f"data/jobs/{data.get("uuid")}/job_data.json"
 
         # read the contents of the job_data
         with open(job_data_file, "r", encoding="utf-8") as file:
@@ -145,3 +138,16 @@ def is_csv(filename):
         return True
     except (OSError, UnicodeDecodeError, csv.Error):
         return False
+
+def send_and_close(client, payload):
+    """Send a message to client before closing it.
+    
+    Args:
+        client: Client to send the message and close connection of.
+        payload: The message to be sent. In dictionary format."""
+    client.sendall((json.dumps(payload) + "\n").encode("utf-8"))
+
+    try:
+        client.close()
+    except Exception:
+        logger.warning("Client is already closed.")

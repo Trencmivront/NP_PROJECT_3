@@ -15,7 +15,7 @@ try:
         if(len(sys.argv) == 2):
             start(host=sys.argv[1])
         elif (len(sys.argv) == 3):
-            start(host=sys.argv[1], port=sys.argv[2])
+            start(host=sys.argv[1], port=int(sys.argv[2]))
         else:
             raise Exception("Usage: python3 AppServer.py <hostname> <port>\n" \
             "where hostname and port are optional arguments.")
