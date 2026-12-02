@@ -1,6 +1,5 @@
 from logic.logger import get_logger
 import socket
-import os
 import csv
 import json
 from logic.customenums import *
