@@ -117,6 +117,73 @@ All locations are relative to the project root directory.
 - Database (stored operations) file is in "data/db.json".
 - Logs are written in "logs" folder.
 
+## Module Responsibilities
+- **AppServer.py / App.py:** Entry points for starting the backend servers and the Tkinter GUI application.
+- **logic/server.py:** Main Flask HTTP API server. Validates job requests against `data/db.json`, manages job folders/metadata, and sends run commands to `RPCWorker`.
+- **logic/FileTransferServer.py & logic/FileTransferClient.py:** Handle TCP file uploads (client -> server) and report downloads (server -> client) with file size validation.
+- **logic/RPCWorker.py:** TCP worker that receives job execution requests from `server.py`, runs the requested operation, updates job status, and writes the output report.
+- **logic/ApiClient.py:** HTTP client used by the GUI to communicate with `server.py`.
+- **logic/include.py:** Shared TCP framing helper for reading newline-delimited JSON messages from sockets.
+- **logic/customenums.py:** Defines `JobStatusEnums` (job states and transfer types) and `ErrorEnums` (standard error messages).
+- **logic/logger.py, logic/cache.py, logic/WindowHandler.py, logic/MonitorServer.py:** Logging (`logic/logs/app.log`, `logic/logs/error.log`), local caching, GUI panel navigation, and monitoring.
+- **gui/:** Tkinter frontend (`Main.py`, `panels/`, `components/`, `widgets.py`, `theme.py`).
 
-Design notes explaining the module responsibilities, job-status transitions, JSON message formats, concurrency
-approach, operation dispatch/allowlist, and error handling
+## Job-Status Transitions
+Job statuses are defined in `JobStatusEnums` (`logic/customenums.py`):
+1. **`WAITING_FOR_UPLOAD` (5):** Set by `server.py` when a job is created via `POST /api/jobs`.
+2. **`READY` (1):** Set by `FileTransferServer` after the input file is uploaded and saved to the job folder.
+3. **`PROCESSING` (2):** Set by `RPCWorker` when it starts executing the job (also returned by `POST /api/jobs/<job_id>/run`).
+4. **`COMPLETED` (4):** Set by `RPCWorker` when processing succeeds and the report file is written.
+5. **`FAILED` (3):** Returned when file size validation fails, an operation fails, or `RPCWorker` returns `ok: false`.
+
+*(Note: `UPLOAD` (6) and `DOWNLOAD` (7) in `JobStatusEnums` are used as request `type` constants between `FileTransferClient` and `FileTransferServer`.)*
+
+## JSON Message Formats
+All TCP messages use newline-delimited JSON (`\n`). See **RPCMessage Format** above for `Server <-> RPCWorker` payloads.
+
+- **FileTransferClient -> FileTransferServer (Size Check):**
+```json
+{
+  "job_id": "<uuid>",
+  "filename": "<basename>",
+  "file_size": 1234
+}
+```
+- **FileTransferClient -> FileTransferServer (Upload / Download):**
+```json
+{
+  "type": 6,
+  "job_id": "<uuid>",
+  "filename": "<basename>",
+  "content": "<file content>"
+}
+```
+*(For download, `type` is `7` and `content` is omitted.)*
+
+- **HTTP API Error Response (`server.py`):**
+```json
+{
+  "error": {
+    "code": "<status or error code>",
+    "message": "<Error description>"
+  }
+}
+```
+
+## Concurrency Approach
+- `server.py` starts `FileTransferServer` and `RPCWorker` in background daemon threads (`threading.Thread(..., daemon=True)`).
+- Both `FileTransferServer` and `RPCWorker` spawn a new daemon thread for each incoming TCP client connection (`client_handler`).
+- `threading.RLock()` is used in `FileTransferServer`, `RPCWorker`, and `server.py` to synchronize access to shared state and job files.
+- `WindowHandler.py` avoids spawning threads so it does not collide with Tkinter's main loop.
+
+## Operation Dispatch & Allowlist
+- Allowed operations are defined in `data/db.json`:
+  - `text_report` (`.txt`): returns `character_count`, `word_count`, and `line_count`.
+  - `csv_summary` (`.csv`): returns `data_row_count` (excluding header) and a summary for each column.
+- `server.py` validates `POST /api/jobs` against `data/db.json` to ensure the requested `operation` exists and matches the uploaded file's extension.
+- `RPCWorker.py` dispatches `operation` to `txt_work` (`text_report`) or `csv_summary` (`csv_summary`), and returns an error if the operation is unknown or produces `None`.
+
+## Error Handling
+- Standard error strings are centralized in `ErrorEnums` (`logic/customenums.py`), including `INVALID_CSV`, `JOB_NOT_READY`, `INVALID_REQUEST`, `FILE_SIZE_LIMIT_EXCEEDED`, and `JOB_NOT_FOUND`.
+- `server.py` returns JSON error payloads with appropriate HTTP status codes (e.g., `400`, `404`, `409`).
+- `FileTransferServer` and `RPCWorker` return `{"ok": false, ...}` JSON responses on failure and log exceptions/errors via `logic/logger.py` to `logic/logs/error.log`.
