@@ -187,3 +187,51 @@ All TCP messages use newline-delimited JSON (`\n`). See **RPCMessage Format** ab
 - Standard error strings are centralized in `ErrorEnums` (`logic/customenums.py`), including `INVALID_CSV`, `JOB_NOT_READY`, `INVALID_REQUEST`, `FILE_SIZE_LIMIT_EXCEEDED`, and `JOB_NOT_FOUND`.
 - `server.py` returns JSON error payloads with appropriate HTTP status codes (e.g., `400`, `404`, `409`).
 - `FileTransferServer` and `RPCWorker` return `{"ok": false, ...}` JSON responses on failure and log exceptions/errors via `logic/logger.py` to `logic/logs/error.log`.
+
+
+## Screenshots
+
+### Main Menu & Operations
+- **Main Menu:** The main screen of the application showing navigation options.
+  ![Main Menu](ss/main_menu.png)
+
+- **Operations Database:** Available operations loaded from `data/db.json`.
+  ![Operations Database](ss/operations_db.png)
+
+### Text Report Workflow
+- **Create Text Job:** Selecting the `text_report` operation and choosing a `.txt` file.
+  ![Create Text Job](ss/create_text_job.png)
+
+- **Text Job Created:** Job created with a new UUID and status `WAITING_FOR_UPLOAD`.
+  ![Text Job Created](ss/text_job_created.png)
+
+- **Text File Uploaded:** Input `.txt` file uploaded to the server; status updated to `READY`.
+  ![Text File Uploaded](ss/text_file_uploaded.png)
+
+- **Text Job Completed:** `RPCWorker` finished processing the `.txt` file; status updated to `COMPLETED`.
+  ![Text Job Completed](ss/text_job_completed.png)
+
+- **Download Text Report:** Downloading the generated text report from `FileTransferServer`.
+  ![Download Text Report](ss/download_text_report.png)
+
+- **Text File Report:** Contents of the generated `text_report.json` output.
+  ![Text File Report](ss/text_file_report.png)
+
+### CSV Summary Workflow
+- **Create CSV Job:** Selecting the `csv_summary` operation and choosing a `.csv` file.
+  ![Create CSV Job](ss/create_csv_job.png)
+
+- **CSV Job Created:** Job created with a new UUID and status `WAITING_FOR_UPLOAD`.
+  ![CSV Job Created](ss/csv_job_created.png)
+
+- **CSV File Uploaded:** Input `.csv` file uploaded to the server; status updated to `READY`.
+  ![CSV File Uploaded](ss/csv_job_uploaded.png)
+
+- **CSV Job Completed:** `RPCWorker` finished processing the `.csv` file; status updated to `COMPLETED`.
+  ![CSV Job Completed](ss/csv_job_completed.png)
+
+- **Test CSV File:** Sample `.csv` input file used for testing.
+  ![Test CSV File](ss/test_csv_file.png)
+
+- **CSV File Report:** Contents of the generated `csv_report.json` output.
+  ![CSV File Report](ss/csv_file_report.png)
