@@ -1,28 +1,3 @@
-"""JobPanel — job lifecycle screen.
-
-Covers all stages of one job:
-  WAITING_FOR_UPLOAD → (upload) → READY → (run) → PROCESSING → COMPLETED / FAILED
-
-Logic calls (implement in logic/)
-----------------------------------
-    logic.TransferClient.upload_file(job_id, local_filepath, filename) -> dict
-        Returns {"ok": True, "status": "READY"} on success.
-        Raises on failure. -> DONE
-
-    logic.ApiClient.run_job(job_id) -> dict
-        Returns {"job_id": str, "status": "PROCESSING"}.
-
-    logic.ApiClient.get_job_status(job_id) -> dict
-        Returns {"job_id", "operation", "filename", "status", "error"}.
-
-    logic.ApiClient.get_job_result(job_id) -> dict
-        Returns {"job_id", "status", "result": dict, "report_filename": str}.
-
-    logic.TransferClient.download_report(job_id, report_filename, save_path) -> dict
-        Returns {"ok": True, "saved_to": str}.
-        Raises on failure.
-"""
-
 import json
 import threading
 import tkinter as tk

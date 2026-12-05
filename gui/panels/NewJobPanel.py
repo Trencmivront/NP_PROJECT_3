@@ -1,19 +1,3 @@
-"""NewJobPanel — job-creation form.
-
-Displays the selected operation details and lets the user browse for a local
-input file, then sends a POST /api/jobs request.  On success, navigates
-directly to :class:`~gui.panels.JobPanel.JobPanel`.
-
-Logic calls (implement in logic/ApiClient.py)
-----------------------------------------------
-    logic.ApiClient.create_job(operation: str, filename: str) -> dict
-
-    Returns:
-        {"job_id": str, "status": "WAITING_FOR_UPLOAD"}
-
-    Raises any exception on HTTP 4xx / network error.
-"""
-
 import os
 import threading
 import tkinter as tk

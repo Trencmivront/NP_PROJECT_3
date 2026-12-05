@@ -1,20 +1,3 @@
-"""MainPanel — the application home screen.
-
-Displays the available processing operations fetched from the REST API and
-lets the user open a new-job form for the selected operation.
-
-Logic calls (implement in logic/ApiClient.py)
-----------------------------------------------
-    logic.ApiClient.get_operations() -> list[dict]
-
-    Each dict must contain:
-        "name"        : str   – name of the operation
-        "extension"   : str   – accepted file extension  (e.g. ".txt")
-        "description" : str   – human-readable description
-
-The call is made in a background thread; the UI is updated via root.after().
-"""
-
 import threading
 import tkinter as tk
 
